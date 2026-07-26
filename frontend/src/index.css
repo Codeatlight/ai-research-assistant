@@ -1,0 +1,131 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Quicksand", sans-serif;
+  --color-neo-bg: var(--theme-bg);
+  --color-neo-container: var(--theme-container);
+  --color-neo-yellow: var(--theme-yellow);
+  --color-neo-purple: var(--theme-purple);
+  --color-neo-blue: var(--theme-blue);
+  --color-neo-pink: var(--theme-pink);
+  --color-neo-orange: var(--theme-orange);
+  --color-theme-card: var(--theme-card);
+  --color-theme-text: var(--theme-text);
+  --color-theme-border: var(--theme-border);
+  --color-theme-muted: var(--theme-muted);
+
+  --animate-fade-in-up: fade-in-up 0.8s ease-out forwards;
+  --animate-float: float 4s ease-in-out infinite;
+  --animate-blob: blob 7s infinite;
+
+  @keyframes fade-in-up {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-15px); }
+  }
+  @keyframes blob {
+    0% { transform: translate(0px, 0px) scale(1); }
+    33% { transform: translate(30px, -50px) scale(1.1); }
+    66% { transform: translate(-20px, 20px) scale(0.9); }
+    100% { transform: translate(0px, 0px) scale(1); }
+  }
+}
+
+@layer base {
+  :root {
+    --theme-bg: #b5c7d3;
+    --theme-container: #2a2a2a;
+    --theme-yellow: #ffc107;
+    --theme-purple: #c4b5fd;
+    --theme-blue: #93c5fd;
+    --theme-pink: #f9a8d4;
+    --theme-orange: #f97316;
+    --theme-card: #ffffff;
+    --theme-text: #111827;
+    --theme-border: #000000;
+    --theme-muted: #6b7280;
+  }
+
+  .dark {
+    --theme-bg: #000000;
+    --theme-container: #111111;
+    --theme-yellow: #ffab00; /* Corona Yellow */
+    --theme-purple: #8f5fe8; /* Corona Purple */
+    --theme-blue: #0090e7; /* Corona Blue */
+    --theme-pink: #fc424a; /* Corona Red/Pink */
+    --theme-orange: #00d25b; /* Corona Green (Mapped to orange for buttons if needed, or just use as success) */
+    --theme-card: #191c24; /* Corona Card Bg */
+    --theme-text: #ffffff;
+    --theme-border: #000000; /* Pure black borders to blend with bg */
+    --theme-muted: #6c7293; /* Corona Muted Text */
+  }
+
+  body {
+    @apply bg-neo-bg text-theme-text font-sans antialiased transition-colors duration-300;
+  }
+
+  /* Custom Scrollbar */
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--theme-bg);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--theme-muted);
+    border-radius: 5px;
+    border: 2px solid var(--theme-bg);
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--theme-text);
+  }
+}
+
+@layer utilities {
+  .neo-shadow {
+    box-shadow: 4px 4px 0px 0px var(--theme-border);
+  }
+  .neo-shadow-sm {
+    box-shadow: 2px 2px 0px 0px var(--theme-border);
+  }
+  .neo-border {
+    @apply border-2 border-[var(--theme-border)];
+  }
+}
+
+@media print {
+  body {
+    background-color: white !important;
+  }
+  .bg-neo-bg {
+    background-color: white !important;
+  }
+  .bg-neo-container {
+    background-color: white !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+  aside {
+    display: none !important;
+  }
+  main {
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+}
+
+/* ReactFlow Dark Mode Overrides */
+.dark .react-flow__controls-button {
+  background-color: var(--theme-card) !important;
+  fill: var(--theme-text) !important;
+  border-bottom: 1px solid var(--theme-border) !important;
+}
+.dark .react-flow__controls-button:hover {
+  background-color: var(--theme-container) !important;
+}
