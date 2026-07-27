@@ -4,7 +4,7 @@ An AI-powered research companion that helps researchers, students, and developer
 
 ---
 
-![Banner](docs/images/banner.png)
+![Banner](docs/banner.png)
 
 
 The WebApp is hosted live on - https://ai-research-assistant-frontend-c296.onrender.com/
@@ -125,21 +125,21 @@ AI Research Assistant
 
 ## Screenshots
 
-> ![Home](docs/images/home.png)
+> ![Home](docs/home.png)
 
 
 
-> ![DashBoard](docs/images/dashboard.png)
+> ![DashBoard](docs/dashboard.png)
 
 
 ## Work Flow & Architecture
 
 
-> ![Work Flow](docs/images/struct1.png)
+> ![Work Flow](docs/struct1.png)
 
 
 
-> ![Architecture](docs/images/struct2.png)
+> ![Architecture](docs/struct2.png)
 
 ---
 
