@@ -125,11 +125,11 @@ AI Research Assistant
 
 ## Screenshots
 
-> ![Home](docs/home.png)
+> ![Home](docs/Home.png)
 
 
 
-> ![DashBoard](docs/dashboard.png)
+> ![DashBoard](docs/Dashboard.png)
 
 
 ## Work Flow & Architecture
