@@ -4,23 +4,29 @@ An AI-powered research companion that helps researchers, students, and developer
 
 ---
 
+![Banner](docs/images/banner.png)
+
+
+The WebApp is hosted live on - https://ai-research-assistant-frontend-c296.onrender.com/
+
+
 ## Features
 
-- 📄 Upload research papers as PDF files
-- 🔗 Import papers directly from arXiv
-- 🧠 Generate Executive and Technical summaries
-- 💬 Chat with uploaded papers using Retrieval-Augmented Generation (RAG)
-- 🗂️ Interactive methodology flow visualization
-- 📊 Extract datasets referenced in papers
-- 🔍 Identify research gaps and future work
-- 📚 Generate citations in:
+- 📄 **Upload research papers as PDF files**
+- 🔗 **Import papers directly from arXiv**
+- 🧠 **Generate Executive and Technical summaries**
+- 💬 **Chat with uploaded papers using Retrieval-Augmented Generation (RAG)**
+- 🗂️ **Interactive methodology flow visualization**
+- 📊 **Extract datasets referenced in papers**
+- 🔍 **Identify research gaps and future work**
+- 📚 **Generate citations in:**
   - IEEE
   - APA
   - MLA
   - Chicago
   - BibTeX
-- 📖 Generate literature reviews across multiple uploaded papers
-- 🌙 Modern responsive UI with Light/Dark mode
+- 📖 **Generate literature reviews across multiple uploaded papers**
+- 🌙 **Modern responsive UI with Light/Dark mode**
 
 ---
 
@@ -45,7 +51,6 @@ An AI-powered research companion that helps researchers, students, and developer
 
 ### AI & NLP
 
-- Google Gemini
 - Groq API
 - ChromaDB
 - Vector Embeddings
@@ -57,7 +62,7 @@ An AI-powered research companion that helps researchers, students, and developer
 
 ---
 
-# Project Architecture
+## Project Architecture
 
 ```
                     +---------------------+
@@ -74,7 +79,7 @@ An AI-powered research companion that helps researchers, students, and developer
          |                     |                      |
          |                     |                      |
     PDF Processing       LLM Services          Vector Store
-(PyPDF2 / PDFPlumber) (Gemini + Groq)         (ChromaDB)
+(PyPDF2 / PDFPlumber)     (Groq Llama)         (ChromaDB)
          |                     |                      |
          +----------+----------+----------------------+
                     |
@@ -85,7 +90,7 @@ An AI-powered research companion that helps researchers, students, and developer
 
 ---
 
-# Project Structure
+## Project Structure
 
 ```
 AI Research Assistant
@@ -118,40 +123,31 @@ AI Research Assistant
 
 ---
 
-# Screenshots
+## Screenshots
 
-## Landing Page
+> ![Home](docs/images/home.png)
 
-> *(Add screenshot later)*
 
-## Dashboard
 
-> *(Add screenshot later)*
+> ![DashBoard](docs/images/dashboard.png)
 
-## Paper Details
 
-> *(Add screenshot later)*
+## Work Flow & Architecture
 
-## Chat Interface
 
-> *(Add screenshot later)*
+> ![Work Flow](docs/images/struct1.png)
 
-## Methodology Visualizer
 
-> *(Add screenshot later)*
 
-## Literature Review
-
-> *(Add screenshot later)*
+> ![Architecture](docs/images/struct2.png)
 
 ---
 
-# Environment Variables
+## Environment Variables
 
-## Backend (`backend/.env`)
+### Backend (`backend/.env`)
 
 ```env
-GEMINI_API_KEY=your_gemini_api_key
 GROQ_API_KEY=your_groq_api_key
 CHROMA_PERSIST_DIRECTORY=./chroma_db
 FRONTEND_URL=http://localhost:5173
@@ -159,7 +155,7 @@ FRONTEND_URL=http://localhost:5173
 
 ---
 
-## Frontend (`frontend/.env`)
+### Frontend (`frontend/.env`)
 
 ```env
 VITE_API_URL=http://localhost:8000
@@ -167,9 +163,9 @@ VITE_API_URL=http://localhost:8000
 
 ---
 
-# Installation
+## Installation
 
-## 1. Clone the repository
+### 1. Clone the repository
 
 ```bash
 git clone <repository-url>
@@ -178,7 +174,7 @@ cd AI-Research-Assistant
 
 ---
 
-## 2. Backend Setup
+### 2. Backend Setup
 
 ```bash
 cd backend
@@ -218,7 +214,7 @@ http://localhost:8000
 
 ---
 
-## 3. Frontend Setup
+### 3. Frontend Setup
 
 ```bash
 cd frontend
@@ -236,45 +232,7 @@ http://localhost:5173
 
 ---
 
-# Core Functionalities
-
-### Research Paper Upload
-
-Upload academic papers via PDF or arXiv URL for analysis.
-
----
-
-### AI Summarization
-
-Generate concise Executive and Technical summaries tailored to the uploaded paper.
-
----
-
-### Paper Chat
-
-Ask natural language questions grounded in the uploaded paper using vector search and LLMs.
-
----
-
-### Methodology Visualizer
-
-Automatically extracts research methodology and presents it as an interactive flow diagram.
-
----
-
-### Citation Generator
-
-Generate citations in multiple academic formats using the extracted paper metadata.
-
----
-
-### Literature Review
-
-Combine insights from multiple uploaded papers into a single AI-generated literature review.
-
----
-
-# API Overview
+## API Overview
 
 | Endpoint | Description |
 |----------|-------------|
@@ -286,7 +244,7 @@ Combine insights from multiple uploaded papers into a single AI-generated litera
 
 ---
 
-# Future Improvements
+## Future Improvements
 
 - User authentication
 - Persistent cloud database
