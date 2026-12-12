@@ -1,4 +1,6 @@
 import logging
+import os
+from functools import cached_property
 from typing import Any, Dict, List
 
 import chromadb
@@ -12,17 +14,38 @@ logger = logging.getLogger(__name__)
 class MiniLMEmbeddings:
     """all-MiniLM-L6-v2 run through ONNX Runtime (bundled with ChromaDB).
 
-    Same model as the sentence-transformers version, without PyTorch, so it
-    fits in the memory of a free hosting tier. The model (~80 MB) is
-    downloaded on first use.
+    Same model as the sentence-transformers version, without PyTorch. The
+    session is set up to stay small (no memory arena, one thread, batches of
+    4) so the backend fits in a 512 MB free hosting tier. The model (~80 MB)
+    is downloaded on first use.
     """
+
+    BATCH = 4
 
     def __init__(self):
         from chromadb.utils.embedding_functions import ONNXMiniLM_L6_V2
-        self.model = ONNXMiniLM_L6_V2()
+
+        class Lean(ONNXMiniLM_L6_V2):
+            @cached_property
+            def model(self):
+                so = self.ort.SessionOptions()
+                so.log_severity_level = 3
+                so.enable_cpu_mem_arena = False
+                so.enable_mem_pattern = False
+                so.intra_op_num_threads = 1
+                so.inter_op_num_threads = 1
+                return self.ort.InferenceSession(
+                    os.path.join(self.DOWNLOAD_PATH, self.EXTRACTED_FOLDER_NAME, "model.onnx"),
+                    providers=["CPUExecutionProvider"],
+                    sess_options=so,
+                )
+
+        self.model = Lean()
 
     def embed_documents(self, texts: List[str]) -> List[List[float]]:
-        return [[float(x) for x in vector] for vector in self.model(texts)]
+        self.model._download_model_if_not_exists()
+        vectors = self.model._forward(list(texts), batch_size=self.BATCH)
+        return [[float(x) for x in v] for v in vectors]
 
     def embed_query(self, text: str) -> List[float]:
         return self.embed_documents([text])[0]
