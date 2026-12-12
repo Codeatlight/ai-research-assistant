@@ -1,259 +1,165 @@
 # AI Research Assistant
 
-An AI-powered research companion that helps researchers, students, and developers analyze academic papers more efficiently. The application combines Large Language Models (LLMs), vector search, and an interactive web interface to automatically summarize papers, extract methodologies, answer questions, generate citations, and synthesize insights across multiple research papers.
+![AI Research Assistant banner](docs/banner.png)
 
----
+An AI research companion for academic papers. Upload a PDF or paste an arXiv link, and it summarizes the paper, answers questions about it using retrieval-augmented generation (RAG), maps its methodology as a flow diagram, finds research gaps and datasets, recommends related work, writes citations in five styles, and combines several papers into a literature review.
 
-![Banner](docs/banner.png)
-
-
-The WebApp is hosted live on - https://ai-research-assistant-frontend-c296.onrender.com/
-
-
-## Features
-
-- 📄 **Upload research papers as PDF files**
-- 🔗 **Import papers directly from arXiv**
-- 🧠 **Generate Executive and Technical summaries**
-- 💬 **Chat with uploaded papers using Retrieval-Augmented Generation (RAG)**
-- 🗂️ **Interactive methodology flow visualization**
-- 📊 **Extract datasets referenced in papers**
-- 🔍 **Identify research gaps and future work**
-- 📚 **Generate citations in:**
-  - IEEE
-  - APA
-  - MLA
-  - Chicago
-  - BibTeX
-- 📖 **Generate literature reviews across multiple uploaded papers**
-- 🌙 **Modern responsive UI with Light/Dark mode**
-
----
-
-## Tech Stack
-
-### Frontend
-
-- React
-- TypeScript
-- Vite
-- Tailwind CSS
-- React Flow
-- Axios
-- html2pdf.js
-- Lucide React
-
-### Backend
-
-- FastAPI
-- Python
-- Uvicorn
-
-### AI & NLP
-
-- Groq API
-- ChromaDB
-- Vector Embeddings
-
-### Document Processing
-
-- PDFPlumber
-- PyPDF2
-
----
-
-## Project Architecture
-
-```
-                    +---------------------+
-                    |    React Frontend   |
-                    +----------+----------+
-                               |
-                         REST API Calls
-                               |
-                    +----------v----------+
-                    |    FastAPI Backend  |
-                    +----------+----------+
-                               |
-         +---------------------+----------------------+
-         |                     |                      |
-         |                     |                      |
-    PDF Processing       LLM Services          Vector Store
-(PyPDF2 / PDFPlumber)     (Groq Llama)         (ChromaDB)
-         |                     |                      |
-         +----------+----------+----------------------+
-                    |
-             Structured Responses
-                    |
-             React User Interface
-```
-
----
-
-## Project Structure
-
-```
-AI Research Assistant
-│
-├── backend
-│   ├── app
-│   │   ├── api
-│   │   ├── core
-│   │   ├── services
-│   │   └── utils
-│   ├── scripts
-│   ├── requirements.txt
-│   └── .env.example
-│
-├── frontend
-│   ├── src
-│   │   ├── components
-│   │   ├── context
-│   │   ├── pages
-│   │   └── assets
-│   ├── package.json
-│   └── .env.example
-│
-├── docs
-│   └── images
-│
-├── README.md
-└── .gitignore
-```
+**Live demo: [ai-research-assistant-frontend-c296.onrender.com](https://ai-research-assistant-frontend-c296.onrender.com/)** (free hosting, so the first visit after a quiet spell takes about a minute while the server wakes; the site says so while it waits).
 
 ---
 
 ## Screenshots
 
-> ![Home](docs/Home.png)
+![Landing page](docs/Home.png)
 
+| A paper's summaries | Citations in five styles |
+| --- | --- |
+| ![Executive summary of the CLIP paper, with its title and authors read from arXiv](docs/PaperDetail.png) | ![IEEE, APA, MLA and Chicago citations for the CLIP paper](docs/Citations.png) |
 
-
-> ![DashBoard](docs/Dashboard.png)
-
-
-## Work Flow & Architecture
-
-
-> ![Work Flow](docs/struct1.png)
-
-
-
-> ![Architecture](docs/struct2.png)
+![Dashboard: upload a PDF or paste an arXiv link](docs/Dashboard.png)
 
 ---
 
-## Environment Variables
+## Features
 
-### Backend (`backend/.env`)
+- **Upload** a PDF, or import a paper straight from an arXiv link
+- **Executive and technical summaries**
+- **Chat with the paper (RAG):** the paper is split into overlapping 1,000-character chunks, embedded with `all-MiniLM-L6-v2` into ChromaDB, and the four most relevant chunks ground each answer
+- **Methodology visualizer:** the method's steps as an interactive React Flow diagram
+- **Research gaps** and future-work opportunities
+- **Datasets** the paper uses, plus related public datasets
+- **Related papers:** similar, opposing, survey and foundational work
+- **Citations** in IEEE, APA, MLA, Chicago and BibTeX
+- **Literature review** across every uploaded paper
+- Light and dark themes
 
-```env
-GROQ_API_KEY=your_groq_api_key
-CHROMA_PERSIST_DIRECTORY=./chroma_db
-FRONTEND_URL=http://localhost:5173
+### Getting the title and authors right
+
+Citations are only as good as the title and authors behind them, and the first lines of a PDF are often a licence notice or a journal header. The app uses the best source available:
+
+1. **arXiv imports:** the exact title, authors and year from arXiv's own records (`export.arxiv.org` API)
+2. **Uploaded PDFs:** the title and author stored in the PDF file, when they look real
+3. Otherwise the model reads the first page and returns them as JSON
+4. As a last resort, the first substantial line that isn't a notice or header
+
+---
+
+## Tech stack
+
+| Layer | Technologies |
+| --- | --- |
+| Frontend | React, TypeScript, Vite, Tailwind CSS, React Flow, Axios, Lucide icons |
+| Backend | FastAPI, Uvicorn, Pydantic |
+| AI | Groq (`openai/gpt-oss-20b` by default), LangChain, ChromaDB, Hugging Face sentence embeddings |
+| Documents | pdfplumber, arXiv API |
+| Hosting | Render (static site for the frontend, web service for the API) |
+
+---
+
+## Architecture
+
+```text
+React frontend (Render static site)
+        |  REST (Axios)
+        v
+FastAPI backend (Render web service)
+        |
+        +-- PDF / arXiv ingestion ---- pdfplumber, arXiv API (title, authors, year)
+        +-- Chunk + embed ------------ all-MiniLM-L6-v2 --> ChromaDB (vector search)
+        +-- LLM features ------------- LangChain --> Groq (gpt-oss-20b)
+                                       summaries, RAG chat, methodology, gaps,
+                                       datasets, recommendations, citations, reviews
+```
+
+Model failures come back as clear messages rather than a generic error: a rate limit is reported as a rate limit (429), and an unavailable model or rejected key as a service problem (503).
+
+---
+
+## Project structure
+
+```text
+AI Research Assistant/
+├── backend/
+│   ├── app/
+│   │   ├── api/routes/     # paper, summary, chat, literature, analysis
+│   │   ├── core/           # settings, paper store
+│   │   ├── services/       # extraction (PDF, arXiv), LLM service, vector store
+│   │   └── main.py
+│   ├── scripts/            # manual checks and documentation generator
+│   ├── requirements.txt
+│   └── .env.example
+├── frontend/
+│   ├── src/
+│   │   ├── components/     # chat, summaries, citations, methodology, server status
+│   │   ├── pages/          # landing, dashboard, paper detail, history, literature review
+│   │   └── context/        # theme
+│   └── .env.example
+└── docs/                   # screenshots
 ```
 
 ---
 
-### Frontend (`frontend/.env`)
+## Running it locally
 
-```env
-VITE_API_URL=http://localhost:8000
-```
-
----
-
-## Installation
-
-### 1. Clone the repository
+You need Python 3.11, Node 20+ and a free [Groq API key](https://console.groq.com/keys).
 
 ```bash
-git clone <repository-url>
-cd AI-Research-Assistant
-```
-
----
-
-### 2. Backend Setup
-
-```bash
-cd backend
-
+git clone https://github.com/Codeatlight/ai-research-assistant.git
+cd ai-research-assistant/backend
 python -m venv .venv
-```
-
-### Windows
-
-```bash
-.venv\Scripts\activate
-```
-
-### Linux / macOS
-
-```bash
-source .venv/bin/activate
-```
-
-Install dependencies
-
-```bash
+.venv\Scripts\activate          # Windows; use source .venv/bin/activate elsewhere
 pip install -r requirements.txt
+copy .env.example .env          # Windows; use cp elsewhere, then add your Groq key
+uvicorn app.main:app --reload   # http://localhost:8000, API docs at /docs
 ```
-
-Run the backend
 
 ```bash
-uvicorn app.main:app --reload
-```
-
-Backend runs on:
-
-```
-http://localhost:8000
-```
-
----
-
-### 3. Frontend Setup
-
-```bash
+# In a second terminal
 cd frontend
-
 npm install
-
-npm run dev
+npm run dev                     # http://localhost:5173
 ```
 
-Frontend runs on:
+### Settings (`backend/.env`)
 
-```
-http://localhost:5173
-```
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `GROQ_API_KEY` | (none) | Required for every AI feature |
+| `GROQ_MODEL` | `openai/gpt-oss-20b` | Any Groq chat model; change it here if Groq retires a model |
+| `CHROMA_PERSIST_DIRECTORY` | `./chroma_db` | Where the vector store is saved |
+| `FRONTEND_URL` | `http://localhost:5173` | The only origin allowed by CORS |
+
+The frontend reads `VITE_API_URL` (default `http://localhost:8000`).
 
 ---
 
-## API Overview
+## API
 
-| Endpoint | Description |
-|----------|-------------|
-| `/api/upload` | Upload research papers |
-| `/api/chat` | Chat with uploaded papers |
-| `/api/summary` | Generate summaries |
-| `/api/analysis` | Extract research insights |
-| `/api/literature` | Generate literature review |
+Interactive documentation is served at `/docs`.
 
----
-
-## Future Improvements
-
-- User authentication
-- Persistent cloud database
-- Multi-user workspaces
-- Citation export to Word
-- OCR support for scanned PDFs
-- Additional LLM providers
-- Streaming responses
-- Docker deployment
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `POST` | `/api/paper/upload` | Upload a PDF (`file`) or an arXiv link (`arxiv_url`) |
+| `GET` | `/api/paper/{id}/metadata` | Title, authors and a text preview |
+| `GET` | `/api/paper/{id}/methodology` | Methodology steps for the flow diagram |
+| `GET` | `/api/paper/{id}/gaps` | Research gaps |
+| `GET` | `/api/paper/{id}/datasets` | Datasets used and related datasets |
+| `GET` | `/api/paper/{id}/recommendations` | Related papers in four groups |
+| `GET` | `/api/paper/{id}/citations` | IEEE, APA, MLA, Chicago and BibTeX |
+| `POST` | `/api/summary/generate` | Executive, technical or expert summary |
+| `POST` | `/api/chat/ask` | Ask a question about a paper (RAG) |
+| `POST` | `/api/analysis/methodology`, `/gaps`, `/datasets` | The same analyses for raw text |
+| `GET` | `/api/literature/generate_all` | Literature review across all uploaded papers |
 
 ---
 
+## Limitations and next steps
+
+- Papers are kept in a simple file-based store and on the free host's disk, which resets on restart; a database would make them persistent.
+- No user accounts: everyone using the demo shares one paper list.
+- Scanned PDFs without a text layer aren't supported yet (no OCR).
+- Answers aren't yet measured against a test set; a small question-and-answer evaluation would put a number on RAG quality.
+
+## License
+
+[MIT](LICENSE)
