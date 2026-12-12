@@ -24,7 +24,7 @@ An AI research companion for academic papers. Upload a PDF or paste an arXiv lin
 
 - **Upload** a PDF, or import a paper straight from an arXiv link
 - **Executive and technical summaries**
-- **Chat with the paper (RAG):** the paper is split into overlapping 1,000-character chunks, embedded with `all-MiniLM-L6-v2` into ChromaDB, and the four most relevant chunks ground each answer
+- **Chat with the paper (RAG):** the paper is split into overlapping 1,000-character chunks, embedded with `all-MiniLM-L6-v2` (run through ONNX Runtime, so no PyTorch is needed) into ChromaDB, and the four most relevant chunks ground each answer
 - **Methodology visualizer:** the method's steps as an interactive React Flow diagram
 - **Research gaps** and future-work opportunities
 - **Datasets** the paper uses, plus related public datasets
@@ -50,7 +50,7 @@ Citations are only as good as the title and authors behind them, and the first l
 | --- | --- |
 | Frontend | React, TypeScript, Vite, Tailwind CSS, React Flow, Axios, Lucide icons |
 | Backend | FastAPI, Uvicorn, Pydantic |
-| AI | Groq (`openai/gpt-oss-20b` by default), LangChain, ChromaDB, Hugging Face sentence embeddings |
+| AI | Groq (`openai/gpt-oss-20b` by default), LangChain, ChromaDB, `all-MiniLM-L6-v2` embeddings (ONNX Runtime) |
 | Documents | pdfplumber, arXiv API |
 | Hosting | Render (static site for the frontend, web service for the API) |
 

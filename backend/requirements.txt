@@ -11,4 +11,3 @@ langchain-groq>=0.3  # reasoning_effort for gpt-oss models
 requests>=2.31
 pydantic-settings>=2.2.1
 langchain-community>=0.0.29
-langchain-huggingface>=0.0.3
