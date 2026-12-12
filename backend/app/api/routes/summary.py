@@ -27,8 +27,7 @@ async def generate_summary(request: SummaryRequest):
     if summary_key in paper:
         return {"summary": paper[summary_key]}
     
-    # We might want to truncate text if it's too long, but let's assume Gemini handles large context
-    # Usually we chunk it, but for a simple summary, we'll send the first 10k chars for now to save tokens
+    # The first 10,000 characters (abstract, introduction and method) keep each request within the free tier.
     summary = await llm_service.generate_summary(text[:10000], request.summary_type)
     
     paper[summary_key] = summary

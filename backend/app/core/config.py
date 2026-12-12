@@ -5,10 +5,10 @@ from dotenv import load_dotenv
 load_dotenv()
 
 class Settings(BaseSettings):
-    GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
     GROQ_API_KEY: str = os.getenv("GROQ_API_KEY", "")
-    MONGO_URI: str = os.getenv("MONGO_URI", "mongodb://localhost:27017")
-    REDIS_URL: str = os.getenv("REDIS_URL", "redis://localhost:6379")
+    # Groq retires models from time to time (llama-3.1-8b-instant was shut down on
+    # 16 August 2026), so the model is a setting rather than hard-coded.
+    GROQ_MODEL: str = os.getenv("GROQ_MODEL", "openai/gpt-oss-20b")
     CHROMA_PERSIST_DIRECTORY: str = os.getenv(
     "CHROMA_PERSIST_DIRECTORY",
     "./chroma_db")

@@ -7,6 +7,7 @@ import PaperDetail from './pages/PaperDetail';
 import LiteratureReview from './pages/LiteratureReview';
 import History from './pages/History';
 import Sidebar from './components/Sidebar';
+import ServerStatus from './components/ServerStatus';
 import { ThemeProvider, useTheme } from './context/ThemeContext';
 
 const ThemeToggle = () => {
@@ -50,6 +51,7 @@ const MainLayout = ({ children }: { children: React.ReactNode }) => {
 function AppContent() {
   return (
     <Router>
+      <ServerStatus />
       <MainLayout>
         <Routes>
           <Route path="/" element={<Landing />} />

@@ -31,3 +31,5 @@ frontend/dist/
 # ==========================
 .DS_Store
 Thumbs.db
+# Paper store written at runtime
+backend/app/core/papers_db.json

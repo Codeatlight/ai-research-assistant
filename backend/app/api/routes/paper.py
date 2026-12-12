@@ -18,26 +18,42 @@ async def upload_paper(
     Extracts text, metadata, sections, etc.
     """
     text = ""
+    pdf_info = {}
     if file:
         file_bytes = await file.read()
         text = extraction_service.extract_from_pdf(file_bytes)
+        pdf_info = extraction_service.pdf_metadata(file_bytes)
     elif arxiv_url:
+        if not extraction_service.arxiv_id(arxiv_url):
+            raise HTTPException(status_code=400, detail="That doesn't look like an arXiv link, for example https://arxiv.org/abs/1706.03762")
         text = extraction_service.fetch_arxiv_text(arxiv_url)
     else:
         raise HTTPException(status_code=400, detail="Must provide file or arxiv_url")
-        
+
     if not text.strip():
         raise HTTPException(status_code=400, detail="Could not extract text from the provided source")
-        
-    # Generate unique ID and extract metadata
+
+    # Title and authors, best source first: arXiv's own record, the PDF's stored details,
+    # the model reading the first page, and finally a guess from the first lines.
     paper_id = str(uuid.uuid4())
-    metadata = extraction_service.get_metadata(text)
-    
+    metadata = extraction_service.arxiv_metadata(arxiv_url) if arxiv_url else {}
+    if not metadata.get("title"):
+        metadata = pdf_info if pdf_info.get("title") else {}
+    if not metadata.get("title"):
+        from app.services.llm_service import llm_service
+        metadata = await llm_service.extract_title_authors(text)
+    if not metadata.get("title"):
+        metadata = extraction_service.get_metadata(text)
+    metadata.setdefault("authors", "")
+    if not metadata["authors"]:
+        metadata["authors"] = "Unknown Authors"
+
     # Store in mock DB
     papers_db[paper_id] = {
         "id": paper_id,
         "title": metadata.get("title", "Unknown Title"),
         "authors": metadata.get("authors", "Unknown Authors"),
+        "year": metadata.get("year", ""),
         "text": text,
         "arxiv_url": arxiv_url or ""
     }
@@ -103,8 +119,13 @@ async def get_datasets(paper_id: str):
     # Simple extraction via prompt
     prompt = f"Extract a bulleted list of any datasets used, mentioned, or evaluated on in the following text. If none, say 'No specific datasets mentioned.'\n\nText: {paper['text'][:10000]}"
     from app.services.llm_service import PromptTemplate
+    from app.services.llm_service import provider_error
+    import groq
     chain = PromptTemplate.from_template("{prompt}") | llm_service.llm
-    response = await chain.ainvoke({"prompt": prompt})
+    try:
+        response = await chain.ainvoke({"prompt": prompt})
+    except groq.APIError as e:
+        raise provider_error(e, "find the datasets")
     
     import re
     datasets = []
@@ -162,6 +183,7 @@ async def get_citations(paper_id: str):
     metadata = {
         "title": paper.get("title", ""), 
         "authors": paper.get("authors", ""),
+        "year": paper.get("year", ""),
         "context": paper.get("text", "")[:3000],
         "arxiv_url": paper.get("arxiv_url", "")
     }

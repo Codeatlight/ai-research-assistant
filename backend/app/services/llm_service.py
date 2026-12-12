@@ -1,17 +1,56 @@
+import json
+import logging
 import os
+import re
+
+import groq
 from langchain_groq import ChatGroq
 from langchain_core.prompts import PromptTemplate
 from app.core.config import settings
 from typing import List, Dict, Any
 from fastapi import HTTPException
 
+logger = logging.getLogger(__name__)
+
+
+def provider_error(error: Exception, task: str) -> HTTPException:
+    """Turn a failed model call into an error that says what actually went wrong.
+
+    Every failure used to be reported as "API Quota Reached", which hid the real
+    cause when Groq retired the model this app used."""
+    logger.error("Groq call failed while trying to %s: %r", task, error)
+    if isinstance(error, groq.RateLimitError):
+        return HTTPException(status_code=429, detail=f"The AI provider's rate limit was reached while trying to {task}. Please wait a minute and try again.")
+    if isinstance(error, groq.AuthenticationError):
+        return HTTPException(status_code=503, detail="The AI provider rejected this server's API key, so AI features are unavailable right now.")
+    if isinstance(error, (groq.NotFoundError, groq.BadRequestError)) and "model" in str(error).lower():
+        return HTTPException(status_code=503, detail=f"The AI model ({settings.GROQ_MODEL}) is unavailable right now, so this server couldn't {task}.")
+    if isinstance(error, (groq.APIConnectionError, groq.APITimeoutError)):
+        return HTTPException(status_code=503, detail=f"The AI provider couldn't be reached while trying to {task}. Please try again.")
+    return HTTPException(status_code=502, detail=f"Something went wrong while trying to {task}. Please try again.")
+
+
+def plain(text: str) -> str:
+    """The interface shows plain text, so drop Markdown bold markers and heading hashes."""
+    text = re.sub(r"\*\*(.+?)\*\*|__(.+?)__", lambda m: m.group(1) or m.group(2), text)
+    return re.sub(r"^#{1,6}\s+", "", text, flags=re.MULTILINE)
+
+
+def parse_json(text: str, opening: str = "{"):
+    """Read the first JSON object or array in a model reply, ignoring ``` fences or extra words."""
+    closing = "}" if opening == "{" else "]"
+    match = re.search(re.escape(opening) + r".*" + re.escape(closing), text, re.DOTALL)
+    return json.loads(match.group(0) if match else text.strip())
+
+
 class LLMService:
     def __init__(self):
         self.llm = ChatGroq(
-            model_name="llama-3.1-8b-instant",
-            groq_api_key=settings.GROQ_API_KEY,
+            model=settings.GROQ_MODEL,
+            api_key=settings.GROQ_API_KEY,
             temperature=0.2,
-            max_retries=5
+            max_retries=3,
+            reasoning_effort="low",  # gpt-oss thinks before answering; low keeps replies fast
         )
     
     async def generate_summary(self, text: str, summary_type: str) -> str:
@@ -26,10 +65,9 @@ class LLMService:
         
         try:
             response = await chain.ainvoke({"text": text})
-            return response.content
-        except Exception as e:
-            print(f"Error generating summary: {e}")
-            raise HTTPException(status_code=429, detail="API Quota Reached: The AI provider's rate limit was exceeded. Please wait a moment and try again, or consider upgrading your API key.")
+            return plain(response.content)
+        except groq.APIError as e:
+            raise provider_error(e, "generate the summary")
 
     async def answer_question(self, context: str, question: str) -> str:
         prompt_str = """You are an AI Research Assistant. Use the following context from a research paper to answer the question. If the answer is not in the context, say so. Do not use outside information.
@@ -46,10 +84,9 @@ Answer:"""
         
         try:
             response = await chain.ainvoke({"context": context, "question": question})
-            return response.content
-        except Exception as e:
-            print(f"Error answering question: {e}")
-            raise HTTPException(status_code=429, detail="API Quota Reached: I apologize, but I am currently experiencing high traffic and hit an API limit. Please wait a moment and try asking again.")
+            return plain(response.content)
+        except groq.APIError as e:
+            raise provider_error(e, "answer the question")
 
     async def extract_gaps(self, text: str) -> List[str]:
         prompt_str = """Identify 3-5 research gaps, limitations, underexplored areas, or future opportunities mentioned in this paper. Return them as a bulleted list.
@@ -64,7 +101,7 @@ Text:
             # Robust parsing for bullets or numbers
             import re
             gaps = []
-            for line in response.content.split("\n"):
+            for line in plain(response.content).split("\n"):
                 line = line.strip()
                 if re.match(r'^[-*]\s|^\d+[\.)]\s', line):
                     cleaned = re.sub(r'^[-*]\s|^\d+[\.)]\s', '', line).strip()
@@ -72,12 +109,11 @@ Text:
                         gaps.append(cleaned)
             
             if not gaps:
-                gaps = [line.strip() for line in response.content.split("\n") if len(line.strip()) > 10 and not line.strip().endswith(":")]
+                gaps = [line.strip() for line in plain(response.content).split("\n") if len(line.strip()) > 10 and not line.strip().endswith(":")]
                 
             return gaps
-        except Exception as e:
-            print(f"Error extracting gaps: {e}")
-            raise HTTPException(status_code=429, detail="API Limit Reached: Could not extract gaps. Please try again in a minute.")
+        except groq.APIError as e:
+            raise provider_error(e, "find research gaps")
         
     async def generate_literature_review(self, texts: List[str]) -> str:
         combined_text = "\n\n---\n\n".join([f"Paper {i+1}:\n{text}" for i, text in enumerate(texts)])
@@ -92,10 +128,9 @@ Literature Review:"""
         chain = prompt | self.llm
         try:
             response = await chain.ainvoke({"combined_text": combined_text})
-            return response.content
-        except Exception as e:
-            print(f"Error generating literature review: {e}")
-            raise HTTPException(status_code=429, detail="API Quota Reached: There was an issue generating the literature review, most likely due to an API quota limit. Please try again in a minute.")
+            return plain(response.content)
+        except groq.APIError as e:
+            raise provider_error(e, "write the literature review")
 
     async def extract_methodology(self, text: str) -> List[Dict[str, str]]:
         prompt_str = """Extract the key methodology steps from the following research paper text. 
@@ -109,22 +144,19 @@ Text:
         chain = prompt | self.llm
         try:
             response = await chain.ainvoke({"text": text})
-            import json
-            # Attempt to clean up markdown if present
-            cleaned = response.content.strip()
-            if cleaned.startswith("```json"):
-                cleaned = cleaned[7:]
-            if cleaned.endswith("```"):
-                cleaned = cleaned[:-3]
-            return json.loads(cleaned.strip())
-        except Exception as e:
-            print(f"Error extracting methodology: {e}")
-            raise HTTPException(status_code=429, detail="API Limit Reached: Could not extract methodology.")
+        except groq.APIError as e:
+            raise provider_error(e, "extract the methodology")
+        try:
+            return parse_json(response.content, "[")
+        except (ValueError, AttributeError) as e:
+            logger.warning("Methodology reply wasn't valid JSON: %r", e)
+            raise HTTPException(status_code=502, detail="The model's methodology answer couldn't be read. Please try again.")
 
     async def generate_citations(self, metadata: dict) -> dict:
         prompt_str = """Based on the following metadata and text from the first page of a research paper, generate accurate citations in IEEE, APA, MLA, Chicago, and BibTeX formats.
 Title: {title}
 Authors: {authors}
+Year: {year}
 Source URL: {arxiv_url}
 First page context:
 {context}
@@ -153,23 +185,18 @@ Do NOT wrap in markdown blocks.
         chain = prompt | self.llm
         try:
             response = await chain.ainvoke({
-                "title": metadata.get("title", ""), 
+                "title": metadata.get("title", ""),
                 "authors": metadata.get("authors", ""),
+                "year": metadata.get("year", "") or "[not given; take it from the text]",
                 "context": metadata.get("context", ""),
                 "arxiv_url": metadata.get("arxiv_url", "")
             })
-            import json
-            import re
-            
-            cleaned = response.content.strip()
-            json_match = re.search(r'\{.*\}', cleaned, re.DOTALL)
-            if json_match:
-                cleaned = json_match.group(0)
-                
-            return json.loads(cleaned.strip())
-        except Exception as e:
-            print(f"Error generating citations: {e}")
-            print(f"Raw response: {response.content if 'response' in locals() else 'None'}")
+        except groq.APIError as e:
+            raise provider_error(e, "generate citations")
+        try:
+            return parse_json(response.content, "{")
+        except (ValueError, AttributeError) as e:
+            logger.warning("Citation reply wasn't valid JSON: %r", e)
             return {"ieee": "Error", "apa": "Error", "mla": "Error", "chicago": "Error", "bibtex": "Error"}
 
     async def generate_recommendations(self, text: str) -> dict:
@@ -184,15 +211,12 @@ Text:
         chain = prompt | self.llm
         try:
             response = await chain.ainvoke({"text": text})
-            import json
-            cleaned = response.content.strip()
-            if cleaned.startswith("```json"):
-                cleaned = cleaned[7:]
-            if cleaned.endswith("```"):
-                cleaned = cleaned[:-3]
-            return json.loads(cleaned.strip())
-        except Exception as e:
-            print(f"Error generating recommendations: {e}")
+        except groq.APIError as e:
+            raise provider_error(e, "recommend related papers")
+        try:
+            return parse_json(response.content, "{")
+        except (ValueError, AttributeError) as e:
+            logger.warning("Reply for 'recommend related papers' wasn't valid JSON: %r", e)
             return {"similar": [], "opposing": [], "survey": [], "foundational": []}
 
     async def recommend_datasets(self, text: str) -> List[str]:
@@ -206,15 +230,31 @@ Text:
         chain = prompt | self.llm
         try:
             response = await chain.ainvoke({"text": text})
-            import json
-            cleaned = response.content.strip()
-            if cleaned.startswith("```json"):
-                cleaned = cleaned[7:]
-            if cleaned.endswith("```"):
-                cleaned = cleaned[:-3]
-            return json.loads(cleaned.strip())
-        except Exception as e:
-            print(f"Error generating related datasets: {e}")
+        except groq.APIError as e:
+            raise provider_error(e, "recommend datasets")
+        try:
+            return parse_json(response.content, "[")
+        except (ValueError, AttributeError) as e:
+            logger.warning("Reply for 'recommend datasets' wasn't valid JSON: %r", e)
             return []
+
+    async def extract_title_authors(self, first_page: str) -> Dict[str, str]:
+        """Read the paper's real title and authors from its first page.
+
+        The first lines of a PDF are often a licence notice or a journal header, not the title."""
+        prompt = PromptTemplate.from_template(
+            """Here is the start of a research paper. Return ONLY a JSON object with two keys:
+"title" (the paper's full title) and "authors" (the author names separated by commas, without
+affiliations, emails or footnote marks). Use "" for anything you can't find.
+
+{text}"""
+        )
+        try:
+            response = await (prompt | self.llm).ainvoke({"text": first_page[:3000]})
+            data = parse_json(response.content, "{")
+            return {"title": str(data.get("title", "")).strip(), "authors": str(data.get("authors", "")).strip()}
+        except (groq.APIError, ValueError, AttributeError) as e:
+            logger.warning("Couldn't read title and authors with the model: %r", e)
+            return {"title": "", "authors": ""}
 
 llm_service = LLMService()

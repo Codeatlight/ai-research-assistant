@@ -11,6 +11,7 @@ const SummaryTab: React.FC<SummaryTabProps> = ({ paperId }) => {
   const [executiveSummary, setExecutiveSummary] = useState<string>('');
   const [technicalSummary, setTechnicalSummary] = useState<string>('');
   const [loadingSummaries, setLoadingSummaries] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('Failed to generate summary.');
 
   useEffect(() => {
     const fetchSummaries = async () => {
@@ -25,6 +26,9 @@ const SummaryTab: React.FC<SummaryTabProps> = ({ paperId }) => {
           setTechnicalSummary(techRes.data.summary);
       } catch (err) {
           console.error("Failed to generate summaries", err);
+          if (axios.isAxiosError(err) && typeof err.response?.data?.detail === 'string') {
+            setErrorMessage(err.response.data.detail);
+          }
       } finally {
           setLoadingSummaries(false);
       }
@@ -40,7 +44,7 @@ const SummaryTab: React.FC<SummaryTabProps> = ({ paperId }) => {
           {loadingSummaries && !executiveSummary ? (
               <div className="flex items-center text-gray-800 font-bold"><Loader2 className="w-6 h-6 animate-spin mr-3" /> Generating summary...</div>
           ) : (
-              <p className="text-theme-text leading-relaxed font-medium whitespace-pre-wrap">{executiveSummary || "Failed to generate summary."}</p>
+              <p className="text-theme-text leading-relaxed font-medium whitespace-pre-wrap">{executiveSummary || errorMessage}</p>
           )}
        </div>
        <div className="bg-neo-blue neo-border p-8 rounded-3xl neo-shadow-sm">
@@ -49,7 +53,7 @@ const SummaryTab: React.FC<SummaryTabProps> = ({ paperId }) => {
               <div className="flex items-center text-gray-800 font-bold"><Loader2 className="w-6 h-6 animate-spin mr-3" /> Generating summary...</div>
           ) : (
               <div className="space-y-2 text-theme-text leading-relaxed font-medium whitespace-pre-wrap">
-                  {technicalSummary || "Failed to generate summary."}
+                  {technicalSummary || errorMessage}
               </div>
           )}
        </div>

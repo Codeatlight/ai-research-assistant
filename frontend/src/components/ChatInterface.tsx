@@ -28,7 +28,8 @@ const ChatInterface: React.FC<{ paperId: string }> = ({ paperId }) => {
       setMessages(prev => [...prev, { role: 'ai', text: response.data.response }]);
     } catch (error) {
       console.error("Chat error:", error);
-      setMessages(prev => [...prev, { role: 'ai', text: "Sorry, I encountered an error answering your question." }]);
+      const detail = axios.isAxiosError(error) ? error.response?.data?.detail : undefined;
+      setMessages(prev => [...prev, { role: 'ai', text: typeof detail === 'string' ? detail : "Sorry, I encountered an error answering your question." }]);
     } finally {
       setIsLoading(false);
     }
