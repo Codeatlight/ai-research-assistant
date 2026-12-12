@@ -81,7 +81,7 @@ Model failures come back as clear messages rather than a generic error: a rate l
 AI Research Assistant/
 ├── backend/
 │   ├── app/
-│   │   ├── api/routes/     # paper, summary, chat, literature, analysis
+│   │   ├── api/routes/     # paper, summary, chat, literature
 │   │   ├── core/           # settings, paper store
 │   │   ├── services/       # extraction (PDF, arXiv), LLM service, vector store
 │   │   └── main.py
@@ -148,7 +148,6 @@ Interactive documentation is served at `/docs`.
 | `GET` | `/api/paper/{id}/citations` | IEEE, APA, MLA, Chicago and BibTeX |
 | `POST` | `/api/summary/generate` | Executive, technical or expert summary |
 | `POST` | `/api/chat/ask` | Ask a question about a paper (RAG) |
-| `POST` | `/api/analysis/methodology`, `/gaps`, `/datasets` | The same analyses for raw text |
 | `GET` | `/api/literature/generate_all` | Literature review across all uploaded papers |
 
 ---

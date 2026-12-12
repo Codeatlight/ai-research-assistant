@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from app.api.routes import paper, summary, chat, literature, analysis
+from app.api.routes import paper, summary, chat, literature
 from app.core.config import settings
 
 
@@ -18,7 +18,6 @@ app.include_router(paper.router, prefix="/api/paper", tags=["Paper"])
 app.include_router(summary.router, prefix="/api/summary", tags=["Summary"])
 app.include_router(chat.router, prefix="/api/chat", tags=["Chat"])
 app.include_router(literature.router, prefix="/api/literature", tags=["Literature"])
-app.include_router(analysis.router, prefix="/api/analysis", tags=["Analysis"])
 
 @app.get("/")
 def read_root():
